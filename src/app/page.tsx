@@ -2,8 +2,10 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 import Link from 'next/link'
+import { useLang } from '@/context/LanguageContext'
 
 export default function Dashboard(){
+  const { lang } = useLang()
   const [stats,setStats]=useState({nodes:0, reports:0, tasks:0, pending:0, ptp:0, coll:0, due:0, feedback:0})
   useEffect(()=>{ (async()=>{
     const {count:n}=await supabase.from('hierarchy_nodes').select('*',{count:'exact',head:true})
@@ -28,15 +30,15 @@ export default function Dashboard(){
   ]
   return <div>
     <h1 className="text-2xl font-bold">BI Ray Dashboard</h1>
-    <p className="text-gray-500 text-sm">Live Data — Supabase থেকে আসছে</p>
+    <p className="text-gray-500 text-sm">{lang === 'EN' ? 'Live Data — Coming from Supabase' : 'Live Data — Supabase থেকে আসছে'}</p>
     <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-4">
       {cards.map(c=><Link key={c.label} href={c.href} className={`${c.color} rounded-xl p-4 hover:shadow-md`}><p className="text-xs text-gray-500">{c.label}</p><p className="font-bold text-xl mt-1">{c.value}</p></Link>)}
     </div>
     <div className="grid md:grid-cols-3 gap-3 mt-4">
-      <Link href="/reports" className="bg-[#0F2A4D] text-white rounded-xl p-4"><p className="font-bold">📊 Reports দেখো</p><p className="text-xs opacity-80 mt-1">Add Report / View / Feedback</p></Link>
-      <Link href="/tasks" className="bg-[#0E6B5A] text-white rounded-xl p-4"><p className="font-bold">✅ Tasks</p><p className="text-xs opacity-80 mt-1">Task দাও, Done করো</p></Link>
-      <Link href="/billing" className="bg-white border rounded-xl p-4"><p className="font-bold">💰 Billing</p><p className="text-xs text-gray-500 mt-1">Status / Limit / Bill বদলাও</p></Link>
+      <Link href="/reports" className="bg-[#0F2A4D] text-white rounded-xl p-4"><p className="font-bold">{lang === 'EN' ? '📊 View Reports' : '📊 Reports দেখো'}</p><p className="text-xs opacity-80 mt-1">Add Report / View / Feedback</p></Link>
+      <Link href="/tasks" className="bg-[#0E6B5A] text-white rounded-xl p-4"><p className="font-bold">✅ Tasks</p><p className="text-xs opacity-80 mt-1">{lang === 'EN' ? 'Give Task, Mark Done' : 'Task দাও, Done করো'}</p></Link>
+      <Link href="/billing" className="bg-white border rounded-xl p-4"><p className="font-bold">💰 Billing</p><p className="text-xs text-gray-500 mt-1">{lang === 'EN' ? 'Change Status / Limit / Bill' : 'Status / Limit / Bill বদলাও'}</p></Link>
     </div>
-    <div className="bg-white rounded-xl p-4 mt-4"><p className="font-bold">Part 1 + Part 2 Done ✅</p><p className="text-sm text-gray-500 mt-1">Hierarchy → Report → Feedback → View As → Field PWA → Task → Chat → Billing — সব Live</p></div>
+    <div className="bg-white rounded-xl p-4 mt-4"><p className="font-bold">Part 1 + Part 2 Done ✅</p><p className="text-sm text-gray-500 mt-1">{lang === 'EN' ? 'Hierarchy → Report → Feedback → View As → Field PWA → Task → Chat → Billing — All Live' : 'Hierarchy → Report → Feedback → View As → Field PWA → Task → Chat → Billing — সব Live'}</p></div>
   </div>
 }

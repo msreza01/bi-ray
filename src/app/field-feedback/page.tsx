@@ -2,6 +2,7 @@
 export const dynamic = 'force-dynamic';
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useLang } from "@/context/LanguageContext";
 
 const DEMO_HEADERS = ["Agent Point ID","Agent Point Name","Zone","Field Officer","Email","PTP Amount","Collected Amount","Due Amount","Date"];
 const DEMO_ROWS = [
@@ -14,6 +15,7 @@ const DEMO_ROWS = [
 const DEMO_FEEDBACK_COLS = ["PTP Amount","Collected Amount","Due Amount","Remarks","Next Visit Date"];
 
 export default function FieldFeedback() {
+  const { lang } = useLang()
   const [reports, setReports] = useState<any[]>([]);
   const [selected, setSelected] = useState<any>(null);
   const [headers, setHeaders] = useState<string[]>(DEMO_HEADERS);
@@ -79,11 +81,11 @@ export default function FieldFeedback() {
   };
 
   const saveFeedback = () => {
-    if (!selected) return alert("আগে রিপোর্ট সিলেক্ট করো");
-    if (selectedRow < 0) return alert("আগে Table থেকে একটা Row সিলেক্ট করো");
+    if (!selected) return alert(lang === 'EN' ? "Select a report first" : "আগে রিপোর্ট সিলেক্ট করো");
+    if (selectedRow < 0) return alert(lang === 'EN' ? "Select a Row from Table first" : "আগে Table থেকে একটা Row সিলেক্ট করো");
     const cols = selected.feedbackCols || DEMO_FEEDBACK_COLS;
     for (const c of cols) {
-      if (!String(feedbackVals[c] || "").trim()) return alert(`খালি আছে: ${c}`);
+      if (!String(feedbackVals[c] || "").trim()) return alert(lang === 'EN' ? `Empty: ${c}` : `খালি আছে: ${c}`);
     }
     const pkCol = selected.primaryKey || "Agent Point ID";
     const pkIndex = headers.indexOf(pkCol);
@@ -93,7 +95,7 @@ export default function FieldFeedback() {
     setSavedFeedback(next);
     localStorage.setItem("biray_feedbacks", JSON.stringify(next));
     setFeedbackVals({});
-    alert(`Feedback Save হয়ে গেছে! (${pkCol}: ${pkValue})`);
+    alert(lang === 'EN' ? `Feedback Saved! (${pkCol}: ${pkValue})` : `Feedback Save হয়ে গেছে! (${pkCol}: ${pkValue})`);
   };
 
   // শুধু Owner + Admin পারবে কিনা চেক
@@ -107,24 +109,24 @@ export default function FieldFeedback() {
   const isMine = (f: any) => !f.ownerId || f.ownerId === currentUser.id;
 
   const startEditFeedback = (index: number) => {
-    if (!canEditDelete(savedFeedback[index])) return alert("এই Feedback তোমার না, তুমি Edit করতে পারবা না।");
+    if (!canEditDelete(savedFeedback[index])) return alert(lang === 'EN' ? "This Feedback is not yours, you cannot Edit." : "এই Feedback তোমার না, তুমি Edit করতে পারবা না।");
     setEditingIndex(index);
     setEditVals({ ...(savedFeedback[index].values || {}) });
   };
 
   const saveEditFeedback = (index: number) => {
-    if (!canEditDelete(savedFeedback[index])) return alert("এই Feedback তোমার না, তুমি Edit করতে পারবা না।");
+    if (!canEditDelete(savedFeedback[index])) return alert(lang === 'EN' ? "This Feedback is not yours, you cannot Edit." : "এই Feedback তোমার না, তুমি Edit করতে পারবা না।");
     const next = [...savedFeedback];
     next[index] = { ...next[index], values: editVals, time: new Date().toLocaleString("en-GB") + " (Edited)" };
     setSavedFeedback(next);
     localStorage.setItem("biray_feedbacks", JSON.stringify(next));
     setEditingIndex(-1);
-    alert("Feedback Edit Save হয়ে গেছে!");
+    alert(lang === 'EN' ? "Feedback Edit Saved!" : "Feedback Edit Save হয়ে গেছে!");
   };
 
   const deleteFeedback = (index: number) => {
-    if (!canEditDelete(savedFeedback[index])) return alert("এই Feedback তোমার না, তুমি Delete করতে পারবা না।");
-    if (!confirm("এই Feedback টা Delete করবা?")) return;
+    if (!canEditDelete(savedFeedback[index])) return alert(lang === 'EN' ? "This Feedback is not yours, you cannot Delete." : "এই Feedback তোমার না, তুমি Delete করতে পারবা না।");
+    if (!confirm(lang === 'EN' ? "Delete this Feedback?" : "এই Feedback টা Delete করবা?")) return;
     const next = savedFeedback.filter((_, i) => i !== index);
     setSavedFeedback(next);
     localStorage.setItem("biray_feedbacks", JSON.stringify(next));
@@ -137,20 +139,20 @@ export default function FieldFeedback() {
           <h1 className="text-xl font-bold">Field Feedback</h1>
           <Link href="/reports" className="text-sm border px-3 py-1.5 rounded-full">← Reports</Link>
         </div>
-        <p className="text-sm text-gray-500 mt-1">তুমি: <b>{currentUser.name} ({currentUser.role})</b> {isAdmin ? "• তুমি Admin, সবার Feedback Edit/Delete করতে পারবা" : "• শুধু তোমার দেওয়া Feedback Edit/Delete করতে পারবা"}</p>
+        <p className="text-sm text-gray-500 mt-1">{lang === 'EN' ? 'You:' : 'তুমি:'} <b>{currentUser.name} ({currentUser.role})</b> {isAdmin ? (lang === 'EN' ? "• You are Admin, you can Edit/Delete everyone's Feedback" : "• তুমি Admin, সবার Feedback Edit/Delete করতে পারবা") : (lang === 'EN' ? "• You can only Edit/Delete your Feedback" : "• শুধু তোমার দেওয়া Feedback Edit/Delete করতে পারবা")}</p>
 
         <div className="bg-white rounded-2xl shadow p-4 mt-4">
-          <p className="font-semibold text-sm">1. Report সিলেক্ট করো</p>
+          <p className="font-semibold text-sm">{lang === 'EN' ? '1. Select Report' : '1. Report সিলেক্ট করো'}</p>
           <div className="flex flex-wrap gap-2 mt-2">
             {reports.map((rep: any) => (
               <button key={rep.name} onClick={() => selectReport(rep)} className={`text-xs px-3 py-1.5 rounded-full border ${selected?.name === rep.name ? "bg-black text-white" : ""}`}>{rep.name}</button>
             ))}
           </div>
-          {selected && <p className="text-xs text-gray-600 mt-2">Selected: <b>{selected.name}</b> • Primary: <b>{selected.primaryKey}</b> • Feedback: <b>{(selected.feedbackCols || DEMO_FEEDBACK_COLS).join(", ")}</b></p>}
+          {selected && <p className="text-xs text-gray-600 mt-2">{lang === 'EN' ? 'Selected:' : 'Selected:'} <b>{selected.name}</b> • {lang === 'EN' ? 'Primary:' : 'Primary:'} <b>{selected.primaryKey}</b> • {lang === 'EN' ? 'Feedback:' : 'Feedback:'} <b>{(selected.feedbackCols || DEMO_FEEDBACK_COLS).join(", ")}</b></p>}
         </div>
 
         <div className="bg-white rounded-2xl shadow p-4 mt-4 overflow-x-auto">
-          <p className="font-semibold text-sm">2. Table থেকে Row সিলেক্ট করো — ক্লিক করো ({rows.length} টা Row)</p>
+          <p className="font-semibold text-sm">{lang === 'EN' ? `2. Select Row from Table — Click (${rows.length} Rows)` : `2. Table থেকে Row সিলেক্ট করো — ক্লিক করো (${rows.length} টা Row)`}</p>
           <table className="w-full text-xs border mt-2 whitespace-nowrap">
             <thead><tr className="bg-gray-100">{headers.map((h) => <th key={h} className="border px-2 py-1 text-left">{h}{h === selected?.primaryKey ? " ⭐" : ""}</th>)}</tr></thead>
             <tbody>
@@ -164,19 +166,19 @@ export default function FieldFeedback() {
         </div>
 
         <div className="bg-white rounded-2xl shadow p-4 mt-4">
-          <p className="font-semibold text-sm">3. Feedback দাও {selectedRow >= 0 ? `— Row ${selectedRow + 1}` : ""}</p>
+          <p className="font-semibold text-sm">{lang === 'EN' ? `3. Give Feedback ${selectedRow >= 0 ? `— Row ${selectedRow + 1}` : ""}` : `3. Feedback দাও ${selectedRow >= 0 ? `— Row ${selectedRow + 1}` : ""}`}</p>
           {(selected?.feedbackCols || DEMO_FEEDBACK_COLS).map((col: string) => (
             <div key={col} className="mt-2">
               <label className="text-xs font-semibold">{col}</label>
-              <input value={feedbackVals[col] || ""} onChange={(e) => setFeedbackVals({ ...feedbackVals, [col]: e.target.value })} placeholder={`${col} লিখো...`} className="w-full border rounded-xl px-3 py-2 mt-1 text-sm" />
+              <input value={feedbackVals[col] || ""} onChange={(e) => setFeedbackVals({ ...feedbackVals, [col]: e.target.value })} placeholder={lang === 'EN' ? `${col} Write...` : `${col} লিখো...`} className="w-full border rounded-xl px-3 py-2 mt-1 text-sm" />
             </div>
           ))}
-          <button onClick={saveFeedback} className="w-full mt-3 bg-black text-white py-3 rounded-xl font-semibold text-sm">Feedback Save করো</button>
+          <button onClick={saveFeedback} className="w-full mt-3 bg-black text-white py-3 rounded-xl font-semibold text-sm">{lang === 'EN' ? 'Save Feedback' : 'Feedback Save করো'}</button>
         </div>
 
         <div className="bg-white rounded-2xl shadow p-4 mt-4">
-          <p className="font-semibold text-sm">আগের Feedback ({savedFeedback.length})</p>
-          {savedFeedback.length === 0 && <p className="text-sm text-gray-400 mt-2">এখনো কোনো Feedback নাই</p>}
+          <p className="font-semibold text-sm">{lang === 'EN' ? `Previous Feedback (${savedFeedback.length})` : `আগের Feedback (${savedFeedback.length})`}</p>
+          {savedFeedback.length === 0 && <p className="text-sm text-gray-400 mt-2">{lang === 'EN' ? 'No Feedback yet' : 'এখনো কোনো Feedback নাই'}</p>}
           {savedFeedback.map((f: any, i: number) => {
             const mine = isMine(f);
             const can = canEditDelete(f);
@@ -185,15 +187,15 @@ export default function FieldFeedback() {
                 <div className="flex justify-between items-start gap-2">
                   <div>
                     <p className="text-xs font-semibold">{f.report} • {f.primaryKey}: {f.primaryValue}</p>
-                    <p className="text- text-gray-500">দিয়েছে: <b>{f.ownerName || "Unknown"}</b> {mine ? "• ✅ তোমার Feedback" : isAdmin ? "• 👑 Admin হিসেবে তুমি Edit করতে পারবা" : "• 🔒 অন্য জনের Feedback"}</p>
+                    <p className="text- text-gray-500">{lang === 'EN' ? 'Given by:' : 'দিয়েছে:'} <b>{f.ownerName || "Unknown"}</b> {mine ? (lang === 'EN' ? "• ✅ Your Feedback" : "• ✅ তোমার Feedback") : isAdmin ? (lang === 'EN' ? "• 👑 As Admin you can Edit" : "• 👑 Admin হিসেবে তুমি Edit করতে পারবা") : (lang === 'EN' ? "• 🔒 Other person's Feedback" : "• 🔒 অন্য জনের Feedback")}</p>
                   </div>
                   {can && editingIndex !== i && (
                     <div className="flex gap-1 shrink-0">
-                      <button onClick={() => startEditFeedback(i)} className="text-xs border px-2.5 py-1 rounded-full">✏️ Edit</button>
-                      <button onClick={() => deleteFeedback(i)} className="text-xs border border-red-200 text-red-600 px-2.5 py-1 rounded-full">🗑️ Delete</button>
+                      <button onClick={() => startEditFeedback(i)} className="text-xs border px-2.5 py-1 rounded-full">✏ Edit</button>
+                      <button onClick={() => deleteFeedback(i)} className="text-xs border border-red-200 text-red-600 px-2.5 py-1 rounded-full">🗑 Delete</button>
                     </div>
                   )}
-                  {!can && <span className="text- bg-gray-100 px-2 py-1 rounded-full shrink-0">শুধু দেখতে পারবা</span>}
+                  {!can && <span className="text- bg-gray-100 px-2 py-1 rounded-full shrink-0">{lang === 'EN' ? 'View only' : 'শুধু দেখতে পারবা'}</span>}
                 </div>
                 {editingIndex === i ? (
                   <div className="mt-2">

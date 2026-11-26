@@ -1,8 +1,10 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useLang } from "@/context/LanguageContext";
 
 export default function LogoUpload() {
+  const { lang } = useLang()
   const [logo, setLogo] = useState<string>("");
 
   useEffect(() => {
@@ -40,7 +42,7 @@ export default function LogoUpload() {
         )}
       </Link>
       <label className="text- border px-2 py-1 rounded-full cursor-pointer hover:bg-gray-100">
-        Logo Upload
+        {lang === 'EN' ? 'Logo Upload' : 'লোগো আপলোড'}
         <input type="file" accept="image/*" onChange={handleFile} className="hidden" />
       </label>
     </div>

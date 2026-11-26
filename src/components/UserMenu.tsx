@@ -2,8 +2,10 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useLang } from "@/context/LanguageContext";
 
 export default function UserMenu() {
+  const { lang } = useLang()
   const router = useRouter();
   const [user, setUser] = useState<any>(null);
 
@@ -29,7 +31,7 @@ export default function UserMenu() {
   if (!user) {
     return (
       <Link href="/login" className="text-sm bg-black text-white px-3 py-1.5 rounded-full">
-        Login
+        {lang === 'EN' ? 'Login' : 'লগইন'}
       </Link>
     );
   }
@@ -40,7 +42,7 @@ export default function UserMenu() {
         {user.role} • {user.email}
       </span>
       <button onClick={logout} className="text-sm border px-3 py-1.5 rounded-full">
-        Logout
+        {lang === 'EN' ? 'Logout' : 'লগআউট'}
       </button>
     </div>
   );

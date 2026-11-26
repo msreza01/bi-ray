@@ -1,6 +1,7 @@
 'use client'
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
+import { useLang } from '@/context/LanguageContext'
 
 const COMPANY_ID = '88737434-fd42-4b13-b456-63492b006388'
 const PEOPLE = [
@@ -12,6 +13,7 @@ const PEOPLE = [
 const GROUPS = ['🌐 All Company','👥 All DM','👥 All Tag Officer','👥 All Agent Point']
 
 export default function Chat(){
+  const { lang } = useLang()
   const [msgs,setMsgs]=useState<any[]>([]); const [text,setText]=useState('')
   const [me,setMe]=useState('Company Admin')
   const [selected,setSelected]=useState('🌐 All Company')
@@ -45,18 +47,18 @@ export default function Chat(){
     <div className="w- border-r flex flex-col shrink-0">
       <div className="p-3 border-b">
         <p className="font-bold">Chat</p>
-        <label className="text-xs font-bold text-gray-500">I am:</label>
+        <label className="text-xs font-bold text-gray-500">{lang === 'EN' ? 'I am:' : 'আমি:'}</label>
         <select value={me} onChange={e=>setMe(e.target.value)} className="w-full border rounded-lg px-2 py-2 mt-1 font-bold text-sm">
-          <option>Company Admin</option><option>Arif Khan (DM)</option><option> Hasan Ali (Tag Officer)</option><option>A101</option>
+          <option>Company Admin</option><option>Arif Khan (DM)</option><option> 【entity-Hasan Ali¦canonical_name=Hasan Ali】 (Tag Officer)</option><option>A101</option>
         </select>
-        <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="🔍 নাম দিয়ে খুঁজো — যেমন: Hasan..." className="w-full border rounded-lg px-3 py-2 mt-2 text-sm"/>
+        <input value={search} onChange={e=>setSearch(e.target.value)} placeholder={lang === 'EN' ? '🔍 Search by name — e.g. Hasan...' : '🔍 নাম দিয়ে খুঁজো — যেমন: Hasan...'} className="w-full border rounded-lg px-3 py-2 mt-2 text-sm"/>
       </div>
       <div className="overflow-auto flex-1">
-        <p className="text-xs font-bold text-gray-400 px-3 pt-2">GROUPS</p>
+        <p className="text-xs font-bold text-gray-400 px-3 pt-2">{lang === 'EN' ? 'GROUPS' : 'গ্রুপ'}</p>
         {GROUPS.map(g=><button key={g} onClick={()=>setSelected(g)} className={`w-full text-left px-3 py-2.5 text-sm ${selected===g?'bg-[#0E6B5A] text-white font-bold':'hover:bg-gray-50'}`}>{g}</button>)}
-        <p className="text-xs font-bold text-gray-400 px-3 pt-3">1-TO-1 — PEOPLE ({filteredPeople.length})</p>
+        <p className="text-xs font-bold text-gray-400 px-3 pt-3">{lang === 'EN' ? `1-TO-1 — PEOPLE (${filteredPeople.length})` : `১-টু-১ — লোকজন (${filteredPeople.length})`}</p>
         {filteredPeople.map(p=><button key={p} onClick={()=>setSelected(p)} className={`w-full text-left px-3 py-2.5 text-sm flex justify-between ${selected===p?'bg-[#0E6B5A] text-white font-bold':'hover:bg-gray-50'}`}><span>{p}</span><span>💬</span></button>)}
-        {filteredPeople.length===0 && <p className="text-center text-gray-400 text-sm py-4">কাউকে পাওয়া যায় নাই</p>}
+        {filteredPeople.length===0 && <p className="text-center text-gray-400 text-sm py-4">{lang === 'EN' ? 'No one found' : 'কাউকে পাওয়া যায় নাই'}</p>}
       </div>
     </div>
 
@@ -67,7 +69,7 @@ export default function Chat(){
         <span className="text-xs bg-green-100 text-green-700 px-2 py-1 rounded-full font-bold">● Online • Auto-refresh 3s</span>
       </div>
       <div className="flex-1 overflow-auto p-4 space-y-2 bg-gray-50">
-        {visible2.length===0 && <p className="text-center text-gray-400 py-10">এখনো কোনো মেসেজ নাই — নিচে লিখে পাঠাও</p>}
+        {visible2.length===0 && <p className="text-center text-gray-400 py-10">{lang === 'EN' ? 'No messages yet — write below and send' : 'এখনো কোনো মেসেজ নাই — নিচে লিখে পাঠাও'}</p>}
         {visible2.map(m=>(
           <div key={m.id} className={`max-w-[80%] rounded-xl px-3 py-2 ${m.sender===me?'bg-[#0E6B5A] text-white ml-auto':'bg-white shadow-sm'}`}>
             <p className="text- opacity-70 font-bold">{m.sender} → {m.receiver}</p>
@@ -77,8 +79,8 @@ export default function Chat(){
         ))}
       </div>
       <div className="p-3 border-t flex gap-2">
-        <input value={text} onChange={e=>setText(e.target.value)} onKeyDown={e=>{if(e.key==='Enter') send()}} placeholder={`Message to ${selected}...`} className="flex-1 border rounded-full px-4 py-3"/>
-        <button onClick={send} className="px-6 py-3 bg-[#0E6B5A] text-white rounded-full font-bold">Send ➤</button>
+        <input value={text} onChange={e=>setText(e.target.value)} onKeyDown={e=>{if(e.key==='Enter') send()}} placeholder={lang === 'EN' ? `Message to ${selected}...` : `${selected} কে মেসেজ...`} className="flex-1 border rounded-full px-4 py-3"/>
+        <button onClick={send} className="px-6 py-3 bg-[#0E6B5A] text-white rounded-full font-bold">{lang === 'EN' ? 'Send ➤' : 'পাঠাও ➤'}</button>
       </div>
       {msg && <p className="px-3 pb-2 font-bold text-red-500 text-sm">{msg}</p>}
     </div>

@@ -2,8 +2,10 @@
 export const dynamic = 'force-dynamic';
 import { useState } from "react";
 import Link from "next/link";
+import { useLang } from "@/context/LanguageContext";
 
 export default function Designer() {
+  const { lang } = useLang()
   const [reportName, setReportName] = useState("");
   const [headers, setHeaders] = useState<string[]>([]);
   const [rows, setRows] = useState<any[][]>([]);
@@ -22,15 +24,15 @@ export default function Designer() {
       const data = lines.slice(1).map((line) => line.split(",").map((c) => c.trim()));
       setHeaders(h);
       setRows(data);
-      alert(`${data.length} টা Row পাওয়া গেছে!`);
+      alert(lang === 'EN' ? `${data.length} Rows found!` : `${data.length} টা Row পাওয়া গেছে!`);
     };
     reader.readAsText(file);
   };
 
   const saveReport = () => {
-    if (!reportName.trim()) return alert("Report Name দাও");
-    if (headers.length === 0) return alert("Excel Upload করো");
-    if (!primaryKey) return alert("Primary Key সিলেক্ট করো");
+    if (!reportName.trim()) return alert(lang === 'EN' ? "Enter Report Name" : "Report Name দাও");
+    if (headers.length === 0) return alert(lang === 'EN' ? "Upload Excel" : "Excel Upload করো");
+    if (!primaryKey) return alert(lang === 'EN' ? "Select Primary Key" : "Primary Key সিলেক্ট করো");
     const old = JSON.parse(localStorage.getItem("biray_reports") || "[]");
     const newReport = {
       name: reportName.trim(),
@@ -42,7 +44,7 @@ export default function Designer() {
       createdAt: new Date().toLocaleString("en-GB"),
     };
     localStorage.setItem("biray_reports", JSON.stringify([newReport, ...old]));
-    alert("Report Save হয়ে গেছে! এখন Field Feedback এ গিয়ে দেখো।");
+    alert(lang === 'EN' ? "Report Saved! Now check in Field Feedback." : "Report Save হয়ে গেছে! এখন Field Feedback এ গিয়ে দেখো।");
     setReportName(""); setHeaders([]); setRows([]); setPrimaryKey(""); setFeedbackCols([""]);
   };
 
@@ -55,10 +57,10 @@ export default function Designer() {
         </div>
         <div className="bg-white rounded-2xl shadow p-4 mt-4">
           <label className="text-sm font-semibold">Report Name</label>
-          <input value={reportName} onChange={(e) => setReportName(e.target.value)} placeholder="যেমন: Daily Collection" className="w-full border rounded-xl px-3 py-2 mt-1" />
-          <label className="text-sm font-semibold block mt-4">Excel / CSV Upload (১ বার)</label>
+          <input value={reportName} onChange={(e) => setReportName(e.target.value)} placeholder={lang === 'EN' ? "e.g. Daily Collection" : "যেমন: Daily Collection"} className="w-full border rounded-xl px-3 py-2 mt-1" />
+          <label className="text-sm font-semibold block mt-4">{lang === 'EN' ? 'Excel / CSV Upload (1 time)' : 'Excel / CSV Upload (১ বার)'}</label>
           <input type="file" accept=".csv,.xlsx,.xls" onChange={handleExcel} className="w-full border rounded-xl px-3 py-2 mt-1" />
-          {headers.length > 0 && <p className="text-xs text-green-600 mt-1">✅ {rows.length} টা Row, {headers.length} টা Column — এই Data টাই Feedback এ Auto দেখাবে</p>}
+          {headers.length > 0 && <p className="text-xs text-green-600 mt-1">{lang === 'EN' ? `✅ ${rows.length} Rows, ${headers.length} Columns — This Data will Auto show in Feedback` : `✅ ${rows.length} টা Row, ${headers.length} টা Column — এই Data টাই Feedback এ Auto দেখাবে`}</p>}
           {headers.length > 0 && (
             <>
               <label className="text-sm font-semibold block mt-4">Primary Key</label>
@@ -66,7 +68,7 @@ export default function Designer() {
                 <option value="">-- Select --</option>
                 {headers.map((h) => <option key={h} value={h}>{h}</option>)}
               </select>
-              <label className="text-sm font-semibold block mt-4">Feedback Columns (১-২০টা)</label>
+              <label className="text-sm font-semibold block mt-4">{lang === 'EN' ? 'Feedback Columns (1-20)' : 'Feedback Columns (১-২০টা)'}</label>
               {feedbackCols.map((val, i) => (
                 <div key={i} className="flex gap-2 mt-1">
                   <input value={val} onChange={(e) => { const c = [...feedbackCols]; c[i] = e.target.value; setFeedbackCols(c); }} className="flex-1 border rounded-xl px-3 py-2 text-sm" placeholder={`Feedback ${i + 1}`} />

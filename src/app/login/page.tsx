@@ -2,8 +2,10 @@
 export const dynamic = 'force-dynamic';
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useLang } from "@/context/LanguageContext";
 
 export default function Login() {
+  const { lang } = useLang()
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -11,12 +13,12 @@ export default function Login() {
   const [show, setShow] = useState(false);
 
   const handleLogin = () => {
-    if (!email.trim()) return alert("Email দাও");
-    if (!password.trim()) return alert("Password দাও");
+    if (!email.trim()) return alert(lang === 'EN' ? "Enter Email" : "Email দাও");
+    if (!password.trim()) return alert(lang === 'EN' ? "Enter Password" : "Password দাও");
     // Demo Login - এখন localStorage এ Save হচ্ছে, Day 3 শেষে Supabase Auth লাগবে
     localStorage.setItem("biray_user", JSON.stringify({ email, role }));
     localStorage.setItem("biray_role", role);
-    alert(`${role} হিসাবে Login হয়ে গেছে!`);
+    alert(lang === 'EN' ? `Logged in as ${role}!` : `${role} হিসাবে Login হয়ে গেছে!`);
     router.push("/");
   };
 
@@ -26,7 +28,7 @@ export default function Login() {
         <h1 className="text-2xl font-black text-center">BI RAY</h1>
         <p className="text-sm text-gray-500 text-center mt-1">Field Reporting - Login</p>
 
-        <label className="block mt-5 text-sm font-semibold">Role - তুমি কে?</label>
+        <label className="block mt-5 text-sm font-semibold">{lang === 'EN' ? 'Role - Who are you?' : 'Role - তুমি কে?'}</label>
         <select value={role} onChange={(e) => setRole(e.target.value)} className="w-full border rounded-xl px-3 py-2.5 mt-1">
           <option>Company Admin</option>
           <option>Field Officer</option>
@@ -50,7 +52,7 @@ export default function Login() {
 
         <button onClick={handleLogin} className="w-full mt-5 bg-black text-white py-3 rounded-xl font-semibold">Login</button>
 
-        <p className="text- text-gray-400 text-center mt-3">Demo: যেকোনো Email / Password দিলেই Login হবে। আসল Auth Supabase দিয়ে হবে।</p>
+        <p className="text- text-gray-400 text-center mt-3">{lang === 'EN' ? 'Demo: Any Email / Password will Login. Real Auth will be with Supabase.' : 'Demo: যেকোনো Email / Password দিলেই Login হবে। আসল Auth Supabase দিয়ে হবে।'}</p>
       </div>
     </div>
   );

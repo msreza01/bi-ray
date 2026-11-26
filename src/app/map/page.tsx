@@ -1,6 +1,7 @@
 "use client";
 export const dynamic = 'force-dynamic';
 import { useState } from "react";
+import { useLang } from "@/context/LanguageContext";
 
 const OFFICERS = [
   { name: "Rahim Uddin - Agent Point 101", area: "Mirpur, Dhaka", lat: 23.8103, lng: 90.4125, status: "Online", last: "2 min ago" },
@@ -10,15 +11,16 @@ const OFFICERS = [
 ];
 
 export default function LiveMap() {
+  const { lang } = useLang()
   const [selected, setSelected] = useState(OFFICERS[0]);
-  // OpenStreetMap iframe - হালকা, Field Officer এর low-end ফোনেও চলবে
+  // OpenStreetMap iframe - Light, will run on Field Officer's low-end phone too
   const mapUrl = `https://www.openstreetmap.org/export/embed.html?bbox=88.0,20.5,92.8,26.5&layer=map&marker=${selected.lat},${selected.lng}`;
 
   return (
     <div className="min-h-screen bg-gray-50 p-4">
       <div className="max-w-5xl mx-auto">
         <h1 className="text-xl font-bold">Live Map - Field Officers</h1>
-        <p className="text-sm text-gray-500">Company Admin শুধু তার নিজের Team এর Location দেখবে। Top-Down Hierarchy অনুযায়ী।</p>
+        <p className="text-sm text-gray-500">{lang === 'EN' ? 'Company Admin will only see their own Team\'s Location. According to Top-Down Hierarchy.' : 'Company Admin শুধু তার নিজের Team এর Location দেখবে। Top-Down Hierarchy অনুযায়ী।'}</p>
 
         <div className="grid md:grid-cols-3 gap-4 mt-4">
           <div className="bg-white rounded-2xl shadow p-3 space-y-2">
@@ -46,7 +48,7 @@ export default function LiveMap() {
               className="w-full h- border-0"
               loading="lazy"
             />
-            <p className="text- text-gray-400 p-2">Map: OpenStreetMap • Demo Location - আসল App এ GPS থেকে Live Location আসবে</p>
+            <p className="text- text-gray-400 p-2">{lang === 'EN' ? 'Map: OpenStreetMap • Demo Location - In real App, Live Location will come from GPS' : 'Map: OpenStreetMap • Demo Location - আসল App এ GPS থেকে Live Location আসবে'}</p>
           </div>
         </div>
       </div>
