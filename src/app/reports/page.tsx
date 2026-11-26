@@ -1,9 +1,11 @@
-"use client";
+﻿"use client";
 export const dynamic = 'force-dynamic';
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useLang } from "@/context/LanguageContext";
 
 export default function ReportsPage() {
+  const { lang } = useLang();
   const [reports, setReports] = useState<any[]>([]);
   const [perms, setPerms] = useState<any>({});
   const [role, setRole] = useState("Company Admin");
@@ -115,7 +117,7 @@ export default function ReportsPage() {
             <Link href="/permissions" className="text-sm border px-3 py-1.5 rounded-full">Permissions</Link>
           </div>
         </div>
-        <p className="text-sm text-gray-500 mt-1">তুমি: <b>{role}</b> — Admin Rename / Edit / Delete করতে পারবে।</p>
+        <p className="text-sm text-gray-500 mt-1">{lang === 'EN' ? "You:" : "তুমি:"} <b>{role}</b> — Admin Rename / Edit / Delete করতে পারবে।</p>
 
         {reports.length === 0 && (
           <div className="bg-white rounded-2xl shadow p-5 mt-4 text-center">
