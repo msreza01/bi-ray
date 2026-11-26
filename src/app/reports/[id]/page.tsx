@@ -1,99 +1,189 @@
-'use client'
-import { useState, useEffect } from 'react'
-import { useParams } from 'next/navigation'
-import { supabase } from '@/lib/supabase'
-import { useLang } from '@/context/LanguageContext'
+"use client";
+export const dynamic = 'force-dynamic';
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useLang } from "@/context/LanguageContext";
 
-const PERSONS: Record<string, {label:string, column:string, values:string[]}> = {
-  'Company Admin': { label:'All', column:'', values:['All'] },
-  'DM': { label:'DM Name', column:'DM Name', values:['Arif Khan','Kamal Uddin','Rina Begum'] },
-  'BDO': { label:'BDO Name', column:'BDO Name', values:['Sohel Rana','Mamunur Rashid','Tania Sultana'] },
-  'Tag Officer': { label:'Tag Officer Name', column:'Tag Officer Name', values:[' 【entity-Hasan Ali¦canonical_name=Hasan Ali】','Sharmin Akter','Belal Hossain','Nipa Das'] },
-  'Agent Point': { label:'Agent Point ID', column:'Agent Point ID', values:['A101','A102','A103','A104','A105','A106','A107','A108','A109','A110'] },
-}
-
-export default function ReportDetail(){
+export default function ReportsPage() {
   const { lang } = useLang()
-  const params = useParams(); const id = params.id as string
-  const [report,setReport]=useState<any>(null); const [rows,setRows]=useState<any[]>([])
-  const [feedbacks,setFeedbacks]=useState<Record<string,string>>({})
-  const [search,setSearch]=useState(''); const [msg,setMsg]=useState('')
-  const [viewRole,setViewRole]=useState('Company Admin'); const [viewName,setViewName]=useState('All')
+  const [reports, setReports] = useState<any[]>([]);
+  const [perms, setPerms] = useState<any>({});
+  const [role, setRole] = useState("Company Admin");
+  const [editing, setEditing] = useState<number>(-1);
+  const [renaming, setRenaming] = useState<number>(-1);
+  const [newName, setNewName] = useState("");
+  const [editName, setEditName] = useState("");
+  const [editPK, setEditPK] = useState("");
+  const [editFeedback, setEditFeedback] = useState<string[]>([]);
 
-  async function load(){
-    const {data:rep}=await supabase.from('reports').select('*').eq('id',id).single(); setReport(rep)
-    const {data:rd}=await supabase.from('report_data').select('*').eq('report_id',id).order('primary_key_value'); setRows(rd||[])
-    const {data:fb}=await supabase.from('feedback').select('*').eq('report_id',id)
-    const map:Record<string,string>={}; (fb||[]).forEach((f:any)=>{ map[f.primary_key_value]=f.feedback_text }); setFeedbacks(map)
-  }
-  useEffect(()=>{ load() },[id])
+  useEffect(() => {
+    const saved = localStorage.getItem("biray_reports");
+    if (saved) setReports(JSON.parse(saved));
+    const p = localStorage.getItem("biray_permissions");
+    if (p) setPerms(JSON.parse(p));
+    const u = localStorage.getItem("biray_user");
+    if (u) setRole(JSON.parse(u).role);
+  }, []);
 
-  async function saveFeedback(pkValue:string){
-    const text = feedbacks[pkValue]||''
-    const {data:ex}=await supabase.from('feedback').select('id').eq('report_id',id).eq('primary_key_value',pkValue).maybeSingle()
-    if(ex){ await supabase.from('feedback').update({feedback_text:text}).eq('id',ex.id) }
-    else { await supabase.from('feedback').insert({report_id:id, primary_key_column:report?.columns?.[0]||'Collection ID', primary_key_value:pkValue, feedback_text:text, created_by:'Company Admin'}) }
-    setMsg(`✅ Feedback saved for ${pkValue}`); setTimeout(()=>setMsg(''),2000)
-  }
+  const saveAll = (next: any[]) => {
+    setReports(next);
+    localStorage.setItem("biray_reports", JSON.stringify(next));
+  };
 
-  if(!report) return <div className="bg-white rounded-xl p-6">Loading...</div>
-  const cols:string[] = report.columns||[]
+  const handleDelete = (index: number) => {
+    const name = reports[index].name;
+    if (!confirm(lang === 'EN' ? `Do you really want to Delete report "${name}"?` : `"${name}" রিপোর্টটা কি সত্যিই Delete করবা?`)) return;
+    const next = reports.filter((_, i) => i !== index);
+    saveAll(next);
+    const newPerms = { ...perms };
+    delete newPerms[name];
+    setPerms(newPerms);
+    localStorage.setItem("biray_permissions", JSON.stringify(newPerms));
+    alert(lang === 'EN' ? "Report Deleted!" : "Report Delete হয়ে গেছে!");
+  };
 
-  // Hierarchy Filter + Search
-  let filtered = rows
-  if(viewRole!=='Company Admin'){
-    const col = PERSONS[viewRole].column
-    filtered = filtered.filter(r=> String(r.row_data[col])===viewName)
-  }
-  filtered = filtered.filter(r=> JSON.stringify(r.row_data).toLowerCase().includes(search.toLowerCase()))
-  const sum = (col:string)=> filtered.reduce((a,r)=> a + (Number(r.row_data[col])||0), 0)
+  const startRename = (index: number) => {
+    setRenaming(index);
+    setNewName(reports[index].name);
+    setEditing(-1);
+  };
 
-  return <div className="bg-white rounded-xl p-6">
-    <a href="/reports" className="text-sm text-blue-600">← Back to Reports</a>
-    <h1 className="text-2xl font-bold mt-2">{report.name}</h1>
-    <p className="text-gray-500 text-sm">{lang === 'EN' ? `Primary Key: ${cols[0]} | Total in DB: ${rows.length} | Showing: ${filtered.length} | Feedback auto-merges on same ${cols[0]}` : `Primary Key: ${cols[0]} | DB তে মোট: ${rows.length} | দেখাচ্ছে: ${filtered.length} | Feedback auto-merges on same ${cols[0]}`}</p>
+  const saveRename = (index: number) => {
+    if (!newName.trim()) return alert(lang === 'EN' ? "Enter new name" : "নতুন নাম দাও");
+    const oldName = reports[index].name;
+    const next = [...reports];
+    next[index] = { ...next[index], name: newName.trim() };
+    saveAll(next);
+    if (perms[oldName]) {
+      const newPerms = { ...perms };
+      newPerms[newName.trim()] = newPerms[oldName];
+      delete newPerms[oldName];
+      setPerms(newPerms);
+      localStorage.setItem("biray_permissions", JSON.stringify(newPerms));
+    }
+    setRenaming(-1);
+    alert(lang === 'EN' ? "Renamed!" : "Rename হয়ে গেছে!");
+  };
 
-    {/* View As - Hierarchy Permission */}
-    <div className="mt-4 bg-amber-50 border border-amber-200 rounded-xl p-4 flex flex-wrap gap-3 items-end">
-      <div>
-        <label className="text-xs font-bold text-amber-800">VIEW AS (Hierarchy Test)</label>
-        <select value={viewRole} onChange={e=>{ setViewRole(e.target.value); setViewName('All'); if(e.target.value==='Company Admin') setViewName('All'); else setViewName(PERSONS[e.target.value].values[0]) }} className="block border rounded-lg px-3 py-2 mt-1 bg-white font-bold">
-          {Object.keys(PERSONS).map(r=><option key={r} value={r}>{r}</option>)}
-        </select>
+  const startEdit = (index: number) => {
+    const r = reports[index];
+    setEditing(index);
+    setRenaming(-1);
+    setEditName(r.name);
+    setEditPK(r.primaryKey || "");
+    setEditFeedback(r.feedbackCols || [""]);
+  };
+
+  const saveEdit = (index: number) => {
+    if (!editName.trim()) return alert(lang === 'EN' ? "Enter Report Name" : "Report Name দাও");
+    if (!editPK) return alert(lang === 'EN' ? "Select Primary Key" : "Primary Key সিলেক্ট করো");
+    const oldName = reports[index].name;
+    const next = [...reports];
+    next[index] = {
+      ...next[index],
+      name: editName.trim(),
+      primaryKey: editPK,
+      feedbackCols: editFeedback.filter(Boolean),
+    };
+    saveAll(next);
+    if (oldName !== editName.trim() && perms[oldName]) {
+      const newPerms = { ...perms };
+      newPerms[editName.trim()] = newPerms[oldName];
+      delete newPerms[oldName];
+      setPerms(newPerms);
+      localStorage.setItem("biray_permissions", JSON.stringify(newPerms));
+    }
+    setEditing(-1);
+    alert(lang === 'EN' ? "Edit Saved!" : "Edit Save হয়ে গেছে!");
+  };
+
+  const visibleReports = reports.filter((r) => {
+    if (role === "Company Admin") return true;
+    const allowed = perms[r.name];
+    if (!allowed || allowed.length === 0) return true;
+    return allowed.includes(role);
+  });
+
+  return (
+    <div className="min-h-screen bg-gray-50 p-4">
+      <div className="max-w-3xl mx-auto">
+        <div className="flex justify-between items-center">
+          <h1 className="text-xl font-bold">Reports</h1>
+          <div className="flex gap-2">
+            <Link href="/reports/designer" className="text-sm bg-black text-white px-3 py-1.5 rounded-full">+ Designer</Link>
+            <Link href="/permissions" className="text-sm border px-3 py-1.5 rounded-full">Permissions</Link>
+          </div>
+        </div>
+        <p className="text-sm text-gray-500 mt-1">{lang === 'EN' ? <>You: <b>{role}</b> — Admin can Rename / Edit / Delete.</> : <>তুমি: <b>{role}</b> — Admin Rename / Edit / Delete করতে পারবে।</>}</p>
+
+        {reports.length === 0 && (
+          <div className="bg-white rounded-2xl shadow p-5 mt-4 text-center">
+            <p className="font-semibold">{lang === 'EN' ? 'No reports yet' : 'এখনো কোনো রিপোর্ট নাই'}</p>
+            <Link href="/reports/designer" className="inline-block mt-3 bg-black text-white px-4 py-2 rounded-full text-sm">{lang === 'EN' ? 'Create Report →' : 'Report বানাও →'}</Link>
+          </div>
+        )}
+
+        {visibleReports.map((r: any) => {
+          const realIndex = reports.findIndex((x) => x.name === r.name && x.createdAt === r.createdAt);
+          const isEditing = editing === realIndex;
+          const isRenaming = renaming === realIndex;
+          return (
+            <div key={realIndex} className="bg-white rounded-2xl shadow p-4 mt-3">
+              {isRenaming && (
+                <div className="flex gap-2">
+                  <input value={newName} onChange={(e) => setNewName(e.target.value)} className="border rounded-lg px-2 py-1 text-sm flex-1" />
+                  <button onClick={() => saveRename(realIndex)} className="text-xs bg-black text-white px-3 py-1 rounded-full">Save</button>
+                  <button onClick={() => setRenaming(-1)} className="text-xs border px-3 py-1 rounded-full">Cancel</button>
+                </div>
+              )}
+
+              {isEditing && (
+                <div>
+                  <p className="font-semibold text-sm">📝 Edit Report Design</p>
+                  <label className="block text-xs font-semibold mt-3">Report Name</label>
+                  <input value={editName} onChange={(e) => setEditName(e.target.value)} className="w-full border rounded-lg px-2 py-1.5 text-sm mt-1" />
+                  <label className="block text-xs font-semibold mt-3">Primary Key</label>
+                  <select value={editPK} onChange={(e) => setEditPK(e.target.value)} className="w-full border rounded-lg px-2 py-1.5 text-sm mt-1">
+                    <option value="">-- Select --</option>
+                    {r.columns?.map((c: string) => <option key={c} value={c}>{c}</option>)}
+                  </select>
+                  <label className="block text-xs font-semibold mt-3">{lang === 'EN' ? 'Feedback Columns (1-20)' : 'Feedback Columns (১-২০টা)'}</label>
+                  {editFeedback.map((val, i) => (
+                    <div key={i} className="flex gap-2 mt-1">
+                      <input value={val} onChange={(e) => { const copy = [...editFeedback]; copy[i] = e.target.value; setEditFeedback(copy); }} className="flex-1 border rounded-lg px-2 py-1.5 text-sm" placeholder={`Feedback ${i + 1}`} />
+                      <button onClick={() => setEditFeedback(editFeedback.filter((_, j) => j !== i))} className="text-xs border px-2 rounded-full">✕</button>
+                    </div>
+                  ))}
+                  <button onClick={() => { if (editFeedback.length < 20) setEditFeedback([...editFeedback, ""]); }} className="text-xs border px-3 py-1 rounded-full mt-2">+ Add Feedback Column</button>
+                  <div className="flex gap-2 mt-3">
+                    <button onClick={() => saveEdit(realIndex)} className="text-sm bg-black text-white px-4 py-1.5 rounded-full">Save Edit</button>
+                    <button onClick={() => setEditing(-1)} className="text-sm border px-4 py-1.5 rounded-full">Cancel</button>
+                  </div>
+                </div>
+              )}
+
+              {!isEditing && !isRenaming && (
+                <div className="flex justify-between items-start gap-2">
+                  <div className="flex-1">
+                    <p className="font-semibold">{r.name}</p>
+                    <p className="text-xs text-gray-500 mt-1">Primary: {r.primaryKey}</p>
+                    <p className="text-xs text-gray-500">Columns: {r.columns?.join(", ") || "—"}</p>
+                    <p className="text-xs text-gray-500">Feedback: {r.feedbackCols?.join(", ") || "—"}</p>
+                    <p className="text- text-gray-400 mt-1">{r.createdAt}</p>
+                  </div>
+                  {role === "Company Admin" && (
+                    <div className="flex flex-col gap-1 shrink-0">
+                      <button onClick={() => startRename(realIndex)} className="text-xs border px-2.5 py-1 rounded-full">✏ Rename</button>
+                      <button onClick={() => startEdit(realIndex)} className="text-xs border px-2.5 py-1 rounded-full">📝 Edit</button>
+                      <button onClick={() => handleDelete(realIndex)} className="text-xs border border-red-200 text-red-600 px-2.5 py-1 rounded-full">🗑 Delete</button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          );
+        })}
       </div>
-      {viewRole!=='Company Admin' && <div>
-        <label className="text-xs font-bold text-amber-800">{PERSONS[viewRole].label}</label>
-        <select value={viewName} onChange={e=>setViewName(e.target.value)} className="block border rounded-lg px-3 py-2 mt-1 bg-white font-bold">
-          {PERSONS[viewRole].values.map(v=><option key={v} value={v}>{v}</option>)}
-        </select>
-      </div>}
-      <div className="text-sm font-bold text-amber-900 pb-2">
-        {viewRole==='Company Admin' ? (lang === 'EN' ? '👁 Company Admin: Seeing all (15/15)' : '👁 Company Admin: সব দেখছে (15/15)') : (lang === 'EN' ? `👁 Viewing as ${viewRole} - ${viewName} : ${filtered.length} / ${rows.length} rows (Top-Down Only)` : `👁 ${viewRole} - ${viewName} হিসেবে দেখছো : ${filtered.length} / ${rows.length} rows (Top-Down Only)`)}
-      </div>
     </div>
-
-    <div className="flex gap-2 mt-4">
-      <input value={search} onChange={e=>setSearch(e.target.value)} placeholder={lang === 'EN' ? "Search Agent / Outlet / Collection ID..." : "Agent / Outlet / Collection ID দিয়ে খুঁজো..."} className="flex-1 border rounded-lg px-3 py-2"/>
-      <div className="bg-green-50 border rounded-lg px-3 py-2 text-sm font-bold whitespace-nowrap">PTP: {sum('PTP Amount (BDT)').toLocaleString()} | Collected: {sum('Collected Amount (BDT)').toLocaleString()} | Due: {sum('Due Amount (BDT)').toLocaleString()}</div>
-    </div>
-    {msg && <p className="mt-2 font-bold text-green-600">{msg}</p>}
-
-    <div className="overflow-auto mt-4 max-h- border rounded-xl">
-      <table className="w-full text-sm min-w-">
-        <thead className="sticky top-0 bg-[#0F2A4D] text-white"><tr>
-          {cols.map(c=><th key={c} className="text-left p-2 whitespace-nowrap">{c}</th>)}
-          <th className="text-left p-2 bg-green-700 min-w-">{lang === 'EN' ? 'Feedback (English + Voice)' : 'Feedback (Bangla + Voice)'}</th><th className="p-2 bg-green-700"></th>
-        </tr></thead>
-        <tbody>{filtered.map((r:any)=>(
-          <tr key={r.id} className="border-b hover:bg-gray-50">
-            {cols.map(c=><td key={c} className="p-2 whitespace-nowrap">{String(r.row_data[c]??'')}</td>)}
-            <td className="p-2"><textarea value={feedbacks[r.primary_key_value]||''} onChange={e=>setFeedbacks({...feedbacks,[r.primary_key_value]:e.target.value})} placeholder={lang === 'EN' ? 'e.g. Said will pay tomorrow...' : 'যেমন: কাল টাকা দিবে বলেছে...'} className="w-full border rounded p-1 text-sm" rows={2}/></td>
-            <td className="p-2"><button onClick={()=>saveFeedback(r.primary_key_value)} className="px-3 py-1 bg-[#0E6B5A] text-white rounded text-xs font-bold whitespace-nowrap">{lang === 'EN' ? 'Save' : 'সেভ করো'}</button></td>
-          </tr>
-        ))}</tbody>
-      </table>
-    </div>
-    {filtered.length===0 && <p className="text-center py-8 text-gray-400">{lang === 'EN' ? 'No Rows under this person' : 'এই ব্যক্তির অধীনে কোনো Row নাই'}</p>}
-    <p className="text-xs text-gray-400 mt-2">{lang === 'EN' ? 'Tip: DM cannot see upper person\'s data, only lower person\'s. This is Strict Hierarchy.' : 'Tip: DM উপরের লোকের ডাটা দেখতে পারবে না, নিচের লোকেরটাই শুধু দেখবে। এটাই Strict Hierarchy।'}</p>
-  </div>
+  );
 }
