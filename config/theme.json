@@ -1,0 +1,12 @@
+{
+  "defaultTheme": "microsoft-blue",
+  "themes": {
+    "microsoft-blue": { "name": "Microsoft Blue", "primary": "#2563EB", "primaryHover": "#1D4ED8", "bg": "#F3F4F6", "card": "#FFFFFF", "sidebarBg": "#FFFFFF", "sidebarText": "#1F2937", "sidebarActive": "#EFF6FF", "text": "#111827", "muted": "#6B7280", "border": "#E5E7EB" },
+    "teal": { "name": "Teal", "primary": "#0E7490", "primaryHover": "#155E75", "bg": "#F3F4F6", "card": "#FFFFFF", "sidebarBg": "#FFFFFF", "sidebarText": "#1F2937", "sidebarActive": "#ECFEFF", "text": "#111827", "muted": "#6B7280", "border": "#E5E7EB" },
+    "green": { "name": "Green", "primary": "#16A34A", "primaryHover": "#15803D", "bg": "#F3F4F6", "card": "#FFFFFF", "sidebarBg": "#FFFFFF", "sidebarText": "#1F2937", "sidebarActive": "#F0FDF4", "text": "#111827", "muted": "#6B7280", "border": "#E5E7EB" },
+    "purple": { "name": "Purple", "primary": "#7C3AED", "primaryHover": "#6D28D9", "bg": "#F3F4F6", "card": "#FFFFFF", "sidebarBg": "#FFFFFF", "sidebarText": "#1F2937", "sidebarActive": "#F5F3FF", "text": "#111827", "muted": "#6B7280", "border": "#E5E7EB" },
+    "orange": { "name": "Orange", "primary": "#EA580C", "primaryHover": "#C2410C", "bg": "#F3F4F6", "card": "#FFFFFF", "sidebarBg": "#FFFFFF", "sidebarText": "#1F2937", "sidebarActive": "#FFF7ED", "text": "#111827", "muted": "#6B7280", "border": "#E5E7EB" },
+    "slate": { "name": "Slate Gray", "primary": "#475569", "primaryHover": "#334155", "bg": "#F3F4F6", "card": "#FFFFFF", "sidebarBg": "#FFFFFF", "sidebarText": "#1F2937", "sidebarActive": "#F1F5F9", "text": "#111827", "muted": "#6B7280", "border": "#E5E7EB" }
+  },
+  "note": "Level 2 change: Change primary color here only. Level 1 change: Use Super Admin Theme Picker in app."
+}
